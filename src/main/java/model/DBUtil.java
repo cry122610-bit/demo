@@ -18,8 +18,8 @@ import java.sql.SQLException;
  */
 
 public class DBUtil {
-    private static String URL = "jdbc:mysql://127.0.0.1:3306/blogsystem?characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai";
-    private static String USERNAME = "root";
+    private static String URL = "jdbc:mysql://127.0.0.1:3306/frist_git?characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai";
+    private static String USERNAME = "common";
     private static String PASSWORD = "wang171503@";
 
     //创建一个数据源对象，单例模式保证对象只有一个

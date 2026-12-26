@@ -25,7 +25,7 @@ public class UserDao {
         ResultSet resultSet = null;
         try {
             connection = DBUtil.getConnection();
-            String sql = "select * from user where userId = ?";
+            String sql = "select * from users where userId = ?";
             statement = connection.prepareStatement(sql);
             statement.setInt(1,userId);
             resultSet = statement.executeQuery();
@@ -51,7 +51,7 @@ public class UserDao {
         ResultSet resultSet = null;
         try {
             connection = DBUtil.getConnection();
-            String sql = "select * from user where username = ?";
+            String sql = "select * from users where username = ?";
             statement = connection.prepareStatement(sql);
             statement.setString(1,username);
             resultSet = statement.executeQuery();
