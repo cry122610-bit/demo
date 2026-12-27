@@ -29,64 +29,101 @@
 </section>
 
 <main class="container">
+    <div class="list-header">
+        <h2>文章列表</h2>
+        <span class="list-count" id="blogCount"></span>
+    </div>
+    <form class="search-form" id="searchForm">
+        <input type="search" id="searchInput" placeholder="搜索文章标题或正文" aria-label="搜索文章">
+        <button type="submit" class="btn btn-primary">搜索</button>
+        <button type="button" class="btn btn-reset" id="resetSearch">清空</button>
+    </form>
     <div class="right"></div>
+    <div class="pagination" id="pagination"></div>
 </main>
 
 <footer class="footer">© 2026 我的博客 · 基于 Servlet + JSP 构建</footer>
 
 <script src="http://libs.baidu.com/jquery/2.0.0/jquery.min.js"></script>
 <script src="js/common.js"></script>
+<script src="js/pagination.js"></script>
 <script>
-    // 在页面加载的时候，就通过调用函数 getBlogList 来通过 ajax 给服务器发送数据，获取博客列表信息，并且显示在界面上
-    function getBlogList() {
+    var currentPage = 1;
+    var currentKeyword = '';
+
+    // 通过 ajax 分页获取博客列表，并显示在界面上
+    function getBlogList(page) {
+        if (typeof page === 'number') {
+            currentPage = page;
+        }
+        let rightDiv = document.querySelector('.right');
+        rightDiv.innerHTML = '<div class="state-box">正在加载文章...</div>';
         $.ajax({
             type: 'get',
-            url: 'bloglist',
-            success: function(body) {
-                //获取到的 body 就是一个 js 数组。（ajax 自动帮我们转换了）
-                //每个元素就是一个 js 对象，根据这个对象，构造 div
-
-                //1、先把之前的 div 里的内容清空。
-                let rightDiv = document.querySelector('.right');
+            url: 'blogpage',
+            data: {
+                page: currentPage,
+                keyword: currentKeyword
+            },
+            success: function(result) {
+                let body = result.blogs || [];
+                currentPage = result.page;
                 rightDiv.innerHTML = '';
-                if (!body || body.length === 0) {
-                    rightDiv.innerHTML = '<div class="state-box">还没有文章，快去<a href="blog_add.jsp">写一篇</a>吧！</div>';
+                document.getElementById('blogCount').textContent = '共 ' + result.total + ' 篇' + (currentKeyword ? '，关键词：' + currentKeyword : '');
+                renderBlogPagination(document.getElementById('pagination'),result,function (nextPage) {
+                    getBlogList(nextPage);
+                });
+                if (body.length === 0) {
+                    if (currentKeyword) {
+                        rightDiv.innerHTML = '<div class="state-box">没有找到相关文章，请尝试其他关键词。</div>';
+                    } else {
+                        rightDiv.innerHTML = '<div class="state-box">还没有文章，快去<a href="blog_add.jsp">写一篇</a>吧！</div>';
+                    }
                     return;
                 }
-                //2、遍历服务器端传来的body，构造出一个个的 blogDiv
                 for (let blog of body) {
                     let blogDiv = document.createElement('div');
                     blogDiv.className = 'blog';
-                    //构造标题
                     let titleDiv = document.createElement('div');
                     titleDiv.className = 'title';
                     titleDiv.textContent = blog.title;
                     blogDiv.appendChild(titleDiv);
-                    //构造博客发布时间
                     let dateDiv = document.createElement('div');
                     dateDiv.className = 'date';
                     dateDiv.textContent = blog.postTime;
                     blogDiv.appendChild(dateDiv);
-                    //构造博客摘要
                     let descDiv = document.createElement('div');
                     descDiv.className = 'desc';
                     descDiv.textContent = blog.content;
                     blogDiv.appendChild(descDiv);
-                    //构造 查看全文
                     let a = document.createElement('a');
                     a.innerHTML = '查看全文 &gt;&gt';
-                    //此处希望点击之后能跳转到 博客详情页，
-                    //跳转的过程中需要告诉服务器是哪个博客的详情页
                     a.href = "blog_detail.jsp?blogId=" + blog.blogId;
                     blogDiv.appendChild(a);
-
-                    //最后把 blogDiv 挂到 dom 树上
                     rightDiv.appendChild(blogDiv);
                 }
+            },
+            error: function() {
+                rightDiv.innerHTML = '<div class="state-box">文章加载失败，请刷新页面重试。</div>';
+                document.getElementById('blogCount').textContent = '';
+                document.getElementById('pagination').innerHTML = '';
             }
-        })
+        });
     }
-    getBlogList();
+
+    document.getElementById('searchForm').addEventListener('submit',function (event) {
+        event.preventDefault();
+        currentKeyword = document.getElementById('searchInput').value.trim();
+        getBlogList(1);
+    });
+
+    document.getElementById('resetSearch').addEventListener('click',function () {
+        document.getElementById('searchInput').value = '';
+        currentKeyword = '';
+        getBlogList(1);
+    });
+
+    getBlogList(1);
 </script>
 </body>
 </html>

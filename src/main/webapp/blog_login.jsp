@@ -26,6 +26,9 @@
         <form action="login" method="post">
             <div class="login-dialog">
                 <h3>登录</h3>
+                <% if ("1".equals(request.getParameter("registered"))) { %>
+                <div class="form-success">注册成功，请使用新账号登录</div>
+                <% } %>
                 <div class="row">
                     <span>用户名</span>
                     <input type="text" id="username" name="username" placeholder="请输入用户名">
@@ -37,6 +40,7 @@
                 <div class="row">
                     <input type="submit" id="submit" value="登录">
                 </div>
+                <div class="login-switch">还没有账号？<a href="blog_register.jsp">立即注册</a></div>
             </div>
         </form>
     </div>

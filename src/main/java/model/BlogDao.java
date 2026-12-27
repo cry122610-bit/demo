@@ -65,7 +65,28 @@ public class BlogDao {
         }
     }
 
-    //3、查询所有博客（用于博客列表页，注意这里不一定会获取到完整的正文）
+    //3、修改博客标题和正文，只允许修改当前作者自己的博客
+    public boolean update(Blog blog) {
+        Connection connection = null;
+        PreparedStatement statement = null;
+        try {
+            connection = DBUtil.getConnection();
+            String sql = "update blog set title = ?, content = ? where blogId = ? and userId = ?";
+            statement = connection.prepareStatement(sql);
+            statement.setString(1,blog.getTitle());
+            statement.setString(2,blog.getContent());
+            statement.setInt(3,blog.getBlogId());
+            statement.setInt(4,blog.getUserId());
+            return statement.executeUpdate() == 1;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            DBUtil.close(connection,statement,null);
+        }
+        return false;
+    }
+
+    //4、查询所有博客（用于博客列表页，注意这里不一定会获取到完整的正文）
     public List<Blog> selectAll() {
         List<Blog> blogs = new ArrayList<Blog>();
         Connection connection = null;
@@ -102,7 +123,82 @@ public class BlogDao {
         return blogs;
     }
 
-    //4、根据 博客ID 查询到博客内容（用于博客详情页）
+    //5、按标题或正文搜索博客，并分页查询博客摘要
+    public List<Blog> selectPage(String keyword, int page, int pageSize) {
+        List<Blog> blogs = new ArrayList<Blog>();
+        Connection connection = null;
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+        boolean hasKeyword = keyword != null && !keyword.isEmpty();
+        try {
+            connection = DBUtil.getConnection();
+            String sql = "select * from blog";
+            if (hasKeyword) {
+                sql += " where title like ? or content like ?";
+            }
+            sql += " order by postTime desc, blogId desc limit ?,?";
+            statement = connection.prepareStatement(sql);
+            int parameterIndex = 1;
+            if (hasKeyword) {
+                String pattern = "%" + keyword + "%";
+                statement.setString(parameterIndex++,pattern);
+                statement.setString(parameterIndex++,pattern);
+            }
+            statement.setInt(parameterIndex++,(page - 1) * pageSize);
+            statement.setInt(parameterIndex,pageSize);
+            resultSet = statement.executeQuery();
+            while (resultSet.next()) {
+                Blog blog = new Blog();
+                blog.setBlogId(resultSet.getInt("blogId"));
+                blog.setTitle(resultSet.getString("title"));
+                String content = resultSet.getString("content");
+                if (content != null && content.length() > 50) {
+                    content = content.substring(0,50) + ".....";
+                }
+                blog.setContent(content);
+                blog.setUserId(resultSet.getInt("userId"));
+                blog.setPostTime(resultSet.getTimestamp("postTime"));
+                blogs.add(blog);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            DBUtil.close(connection,statement,resultSet);
+        }
+        return blogs;
+    }
+
+    //6、查询符合搜索条件的博客总数
+    public int count(String keyword) {
+        Connection connection = null;
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+        boolean hasKeyword = keyword != null && !keyword.isEmpty();
+        try {
+            connection = DBUtil.getConnection();
+            String sql = "select count(*) from blog";
+            if (hasKeyword) {
+                sql += " where title like ? or content like ?";
+            }
+            statement = connection.prepareStatement(sql);
+            if (hasKeyword) {
+                String pattern = "%" + keyword + "%";
+                statement.setString(1,pattern);
+                statement.setString(2,pattern);
+            }
+            resultSet = statement.executeQuery();
+            if (resultSet.next()) {
+                return resultSet.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            DBUtil.close(connection,statement,resultSet);
+        }
+        return 0;
+    }
+
+    //7、根据 博客ID 查询到博客内容（用于博客详情页）
     public Blog selectOne(int blogId) {
         Connection connection = null;
         PreparedStatement statement = null;

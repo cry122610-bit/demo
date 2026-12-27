@@ -69,4 +69,23 @@ public class UserDao {
         }
         return null;
     }
+
+    //3.注册新用户
+    public boolean insert(User user) {
+        Connection connection = null;
+        PreparedStatement statement = null;
+        try {
+            connection = DBUtil.getConnection();
+            String sql = "insert into users values(null,?,?)";
+            statement = connection.prepareStatement(sql);
+            statement.setString(1,user.getUsername());
+            statement.setString(2,user.getPassword());
+            return statement.executeUpdate() == 1;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            DBUtil.close(connection,statement,null);
+        }
+        return false;
+    }
 }
