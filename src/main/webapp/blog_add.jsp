@@ -29,7 +29,7 @@
     <div class="blog-edit-container">
         <form action="addblog" method="post" style="height: 100%;">
             <div class="title">
-                <input type="text" placeholder="在此处输入标题" name="title">
+                <input type="text" placeholder="在此处输入标题" name="title" required>
                 <input type="submit" value="发布文章" id="submit">
             </div>
             <!-- 放置 md 编辑器 -->
@@ -59,7 +59,12 @@
         // 指定 editor.md 依赖的插件路径
         path: "editor.md-master/lib/",
         // 注意要加上这个选项，有了这个选项，editor.md就会自动把用户在编辑器输入的内容同步保存到隐藏的 textarea 中了
-        saveHTMLTOTextarea: true,
+        saveHTMLToTextarea: true
+    });
+
+    // editor.md 同步 textarea 有延迟，提交前再手动同步一次，避免刚输入完就提交导致正文为空
+    document.querySelector('form').addEventListener('submit', function () {
+        document.querySelector('textarea[name="content"]').value = editor.getMarkdown();
     });
 </script>
 </body>

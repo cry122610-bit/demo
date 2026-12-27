@@ -58,7 +58,7 @@ public class LoginServlet extends HttpServlet {
         //正常登录
         HttpSession session = req.getSession();
         session.setAttribute("user", user);
-        resp.sendRedirect("/index.jsp");
+        resp.sendRedirect(req.getContextPath() + "/index.jsp");
 
     }
 }

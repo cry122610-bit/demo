@@ -70,22 +70,41 @@ public class UserDao {
         return null;
     }
 
-    //3.注册新用户
-    public boolean insert(User user) {
+    //3.注册新用户：返回 null 表示成功，否则返回具体的失败原因
+    public String insert(User user) {
         Connection connection = null;
+        PreparedStatement idStatement = null;
         PreparedStatement statement = null;
+        ResultSet resultSet = null;
         try {
             connection = DBUtil.getConnection();
-            String sql = "insert into users values(null,?,?)";
+            // users.userId 在数据库中不是自增列，直接插入 null 会报错，这里先查出下一个可用的 userId
+            idStatement = connection.prepareStatement("select coalesce(max(userId), 0) + 1 from users");
+            resultSet = idStatement.executeQuery();
+            int nextUserId = 1;
+            if (resultSet.next()) {
+                nextUserId = resultSet.getInt(1);
+            }
+            resultSet.close();
+            resultSet = null;
+            idStatement.close();
+            idStatement = null;
+
+            String sql = "insert into users (userId, username, password) values(?,?,?)";
             statement = connection.prepareStatement(sql);
-            statement.setString(1,user.getUsername());
-            statement.setString(2,user.getPassword());
-            return statement.executeUpdate() == 1;
+            statement.setInt(1,nextUserId);
+            statement.setString(2,user.getUsername());
+            statement.setString(3,user.getPassword());
+            int rows = statement.executeUpdate();
+            if (rows == 1) {
+                return null;
+            }
+            return "写入用户表失败，影响行数：" + rows;
         } catch (SQLException e) {
             e.printStackTrace();
+            return e.getMessage();
         } finally {
-            DBUtil.close(connection,statement,null);
+            DBUtil.close(connection,statement,resultSet);
         }
-        return false;
     }
 }

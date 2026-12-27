@@ -69,6 +69,15 @@ public class BlogEditServlet extends HttpServlet {
             resp.getWriter().write("修改博客失败，标题和正文不能为空");
             return;
         }
+        title = title.trim();
+        if (title.length() > 50) {
+            resp.getWriter().write("修改博客失败，标题不能超过 50 个字符（当前 " + title.length() + " 个）");
+            return;
+        }
+        if (content.length() > 255) {
+            resp.getWriter().write("修改博客失败，正文不能超过 255 个字符（当前 " + content.length() + " 个），请缩短后重试");
+            return;
+        }
 
         BlogDao blogDao = new BlogDao();
         Blog oldBlog = blogDao.selectOne(blogId);
@@ -83,11 +92,12 @@ public class BlogEditServlet extends HttpServlet {
 
         Blog blog = new Blog();
         blog.setBlogId(blogId);
-        blog.setTitle(title.trim());
+        blog.setTitle(title);
         blog.setContent(content);
         blog.setUserId(user.getUserId());
-        if (!blogDao.update(blog)) {
-            resp.getWriter().write("修改博客失败，请稍后重试");
+        String error = blogDao.update(blog);
+        if (error != null) {
+            resp.getWriter().write("修改博客失败：" + error);
             return;
         }
         resp.sendRedirect("blog_detail.jsp?blogId=" + blogId);

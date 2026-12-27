@@ -48,7 +48,12 @@
         height: "calc(100vh - 280px)",
         markdown: "",
         path: "editor.md-master/lib/",
-        saveHTMLTOTextarea: true
+        saveHTMLToTextarea: true
+    });
+
+    // editor.md 同步 textarea 有延迟，提交前再手动同步一次，避免刚输入完就提交导致正文为空
+    document.querySelector('form').addEventListener('submit', function () {
+        document.querySelector('textarea[name="content"]').value = editor.getMarkdown();
     });
 
     var blogId = document.getElementById('blogId').value;

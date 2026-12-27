@@ -29,6 +29,15 @@ public class RegisterServlet extends HttpServlet {
             showError(req,resp,"两次输入的密码不一致");
             return;
         }
+        // 数据库当前字段限制：username varchar(50)，password varchar(50)
+        if (username.length() > 50) {
+            showError(req,resp,"用户名不能超过 50 个字符");
+            return;
+        }
+        if (password.length() > 50) {
+            showError(req,resp,"密码不能超过 50 个字符");
+            return;
+        }
 
         UserDao userDao = new UserDao();
         if (userDao.selectByName(username) != null) {
@@ -39,8 +48,9 @@ public class RegisterServlet extends HttpServlet {
         User user = new User();
         user.setUsername(username);
         user.setPassword(password);
-        if (!userDao.insert(user)) {
-            showError(req,resp,"注册失败，请稍后重试");
+        String error = userDao.insert(user);
+        if (error != null) {
+            showError(req,resp,"注册失败：" + error);
             return;
         }
         resp.sendRedirect("blog_login.jsp?registered=1");

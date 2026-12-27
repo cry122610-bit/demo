@@ -26,25 +26,46 @@ import java.util.List;
  * Time: 17:34
  */
 public class BlogDao {
-    //1、往 博客表 里插入一个博客
-    public void insert(Blog blog) {
+    //1、往 博客表 里插入一个博客：返回 null 表示成功，否则返回具体的失败原因
+    public String insert(Blog blog) {
         Connection connection = null;
+        PreparedStatement idStatement = null;
         PreparedStatement statement = null;
+        ResultSet resultSet = null;
         try {
             //1.和数据库建立连接
             connection = DBUtil.getConnection();
+            // blog.blogId 在数据库中不是自增列，且表中 postTime 列在 userId 之前，
+            // 所以不能使用 values(null,?,?,?,now())，这里显式指定列名并手动生成主键
+            idStatement = connection.prepareStatement("select coalesce(max(blogId), 0) + 1 from blog");
+            resultSet = idStatement.executeQuery();
+            int nextBlogId = 1;
+            if (resultSet.next()) {
+                nextBlogId = resultSet.getInt(1);
+            }
+            resultSet.close();
+            resultSet = null;
+            idStatement.close();
+            idStatement = null;
+
             //2.构造 SQL
-            String sql = "insert into blog values(null,?,?,?,now())";
+            String sql = "insert into blog (blogId, title, content, postTime, userId) values(?,?,?,now(),?)";
             statement = connection.prepareStatement(sql);
-            statement.setString(1,blog.getTitle());
-            statement.setString(2,blog.getContent());
-            statement.setInt(3,blog.getUserId());
+            statement.setInt(1,nextBlogId);
+            statement.setString(2,blog.getTitle());
+            statement.setString(3,blog.getContent());
+            statement.setInt(4,blog.getUserId());
             //3.执行 SQL
-            statement.executeUpdate();
+            int rows = statement.executeUpdate();
+            if (rows == 1) {
+                return null;
+            }
+            return "写入博客表失败，影响行数：" + rows;
         } catch (SQLException e) {
             e.printStackTrace();
+            return e.getMessage();
         } finally {
-            DBUtil.close(connection,statement,null);
+            DBUtil.close(connection,statement,resultSet);
         }
     }
 
@@ -65,8 +86,8 @@ public class BlogDao {
         }
     }
 
-    //3、修改博客标题和正文，只允许修改当前作者自己的博客
-    public boolean update(Blog blog) {
+    //3、修改博客标题和正文，只允许修改当前作者自己的博客：返回 null 表示成功，否则返回具体的失败原因
+    public String update(Blog blog) {
         Connection connection = null;
         PreparedStatement statement = null;
         try {
@@ -77,13 +98,17 @@ public class BlogDao {
             statement.setString(2,blog.getContent());
             statement.setInt(3,blog.getBlogId());
             statement.setInt(4,blog.getUserId());
-            return statement.executeUpdate() == 1;
+            int rows = statement.executeUpdate();
+            if (rows == 1) {
+                return null;
+            }
+            return "博客不存在或没有权限修改";
         } catch (SQLException e) {
             e.printStackTrace();
+            return e.getMessage();
         } finally {
             DBUtil.close(connection,statement,null);
         }
-        return false;
     }
 
     //4、查询所有博客（用于博客列表页，注意这里不一定会获取到完整的正文）
