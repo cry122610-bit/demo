@@ -271,6 +271,18 @@ a {
     background: #dbeafe;
 }
 
+.btn-edit {
+    background: #f0fdf4;
+    color: #15803d;
+    border-color: #bbf7d0;
+    font-size: 13px;
+    padding: 7px 16px;
+}
+
+.btn-edit:hover {
+    background: #dcfce7;
+}
+
 .btn-delete {
     background: #fef2f2;
     color: #dc2626;
@@ -418,6 +430,36 @@ a {
 
 .login-dialog input[type="submit"]:hover {
     background: #1d4ed8;
+}
+
+.form-error,
+.form-success {
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.form-error {
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+}
+
+.form-success {
+    color: #15803d;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+}
+
+.login-switch {
+    text-align: center;
+    font-size: 14px;
+    color: #6b7280;
+}
+
+.login-switch a {
+    color: #2563eb;
 }
 
 /* 博客详情页 */
@@ -631,6 +673,61 @@ a {
     color: #9ca3af;
     border-top: 1px solid #e5e7eb;
     background: #fff;
+}
+
+/* 搜索与分页 */
+.search-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.search-form input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+}
+
+.search-form input[type="search"]:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.btn-reset,
+.page-btn {
+    color: #374151;
+    background: #fff;
+    border-color: #d1d5db;
+}
+
+.btn-reset:hover,
+.page-btn:hover:not(:disabled) {
+    color: #2563eb;
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.page-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.page-status {
+    color: #6b7280;
+    font-size: 13px;
 }
 
 /* 状态提示 */

@@ -32,12 +32,19 @@
             <h2>最新文章</h2>
             <span class="list-count" id="blogCount"></span>
         </div>
+        <form class="search-form" id="searchForm">
+            <input type="search" id="searchInput" placeholder="搜索文章标题或正文" aria-label="搜索文章">
+            <button type="submit" class="btn btn-primary">搜索</button>
+            <button type="button" class="btn btn-reset" id="resetSearch">清空</button>
+        </form>
         <div class="blog-list" id="blogList">
             <div class="state-box">正在加载文章...</div>
         </div>
+        <div class="pagination" id="pagination"></div>
     </main>
     <footer class="footer">@Copyright 2026  我的博客</footer>
 
+    <script src="js/pagination.js"></script>
     <script>
         var currentUser = null;
 
@@ -84,25 +91,51 @@
                 loginLink.textContent = '登录';
                 area.appendChild(loginLink);
 
+                var registerLink = document.createElement('a');
+                registerLink.className = 'nav-link';
+                registerLink.href = 'blog_register.jsp';
+                registerLink.textContent = '注册';
+                area.appendChild(registerLink);
+
                 // 未登录时点击“写博客”先去登录
                 writeBtn.href = 'blog_login.jsp';
             }
         }
 
-        // 获取博客列表并渲染
-        function loadBlogs() {
+        // 获取当前页博客列表并渲染
+        var currentPage = 1;
+        var currentKeyword = '';
+
+        function loadBlogs(page) {
+            if (typeof page === 'number') {
+                currentPage = page;
+            }
             var listEl = document.getElementById('blogList');
             var countEl = document.getElementById('blogCount');
-            fetch('bloglist', { credentials: 'same-origin' })
-                .then(function (res) { return res.json(); })
-                .then(function (blogs) {
+            var paginationEl = document.getElementById('pagination');
+            listEl.innerHTML = '<div class="state-box">正在加载文章...</div>';
+            fetch('blogpage?page=' + currentPage + '&keyword=' + encodeURIComponent(currentKeyword), { credentials: 'same-origin' })
+                .then(function (res) {
+                    if (!res.ok) {
+                        throw new Error('文章加载失败');
+                    }
+                    return res.json();
+                })
+                .then(function (result) {
+                    var blogs = result.blogs || [];
+                    currentPage = result.page;
                     listEl.innerHTML = '';
-                    countEl.textContent = '共 ' + blogs.length + ' 篇';
+                    countEl.textContent = '共 ' + result.total + ' 篇' + (currentKeyword ? '，关键词：' + currentKeyword : '');
+                    renderBlogPagination(paginationEl,result,function (nextPage) {
+                        loadBlogs(nextPage);
+                    });
 
-                    if (!blogs || blogs.length === 0) {
+                    if (blogs.length === 0) {
                         var empty = document.createElement('div');
                         empty.className = 'state-box';
-                        if (currentUser) {
+                        if (currentKeyword) {
+                            empty.textContent = '没有找到相关文章，请尝试其他关键词。';
+                        } else if (currentUser) {
                             empty.innerHTML = '还没有文章，<a href="blog_add.jsp">写第一篇文章</a>吧！';
                         } else {
                             empty.innerHTML = '还没有文章，<a href="blog_login.jsp">登录</a>后即可发布文章。';
@@ -117,6 +150,8 @@
                 })
                 .catch(function () {
                     listEl.innerHTML = '<div class="state-box">文章加载失败，请刷新页面重试。</div>';
+                    countEl.textContent = '';
+                    paginationEl.innerHTML = '';
                 });
         }
 
@@ -148,8 +183,14 @@
             readLink.textContent = '阅读全文';
             actions.appendChild(readLink);
 
-            // 只在当前用户是文章作者时显示删除按钮
+            // 只在当前用户是文章作者时显示编辑和删除按钮
             if (currentUser && currentUser.userId === blog.userId) {
+                var editLink = document.createElement('a');
+                editLink.className = 'btn btn-edit';
+                editLink.href = 'editblog?blogId=' + blog.blogId;
+                editLink.textContent = '编辑';
+                actions.appendChild(editLink);
+
                 var deleteBtn = document.createElement('button');
                 deleteBtn.className = 'btn btn-delete';
                 deleteBtn.type = 'button';
@@ -166,8 +207,20 @@
             return card;
         }
 
-        // 先获取登录状态，再加载列表（列表需要判断是否显示删除按钮）
-        loadUser().then(loadBlogs);
+        document.getElementById('searchForm').addEventListener('submit',function (event) {
+            event.preventDefault();
+            currentKeyword = document.getElementById('searchInput').value.trim();
+            loadBlogs(1);
+        });
+
+        document.getElementById('resetSearch').addEventListener('click',function () {
+            document.getElementById('searchInput').value = '';
+            currentKeyword = '';
+            loadBlogs(1);
+        });
+
+        // 先获取登录状态，再加载列表（列表需要判断是否显示编辑和删除按钮）
+        loadUser().then(function () { loadBlogs(1); });
     </script>
 </body>
 </html>
